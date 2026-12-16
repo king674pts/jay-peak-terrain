@@ -1,0 +1,25 @@
+name: Update Jay Peak Terrain
+on:
+  schedule:
+    # 8:55 AM, 11:55 AM, 2:55 PM EST
+    - cron: '55 13,16,19 * * *'
+  workflow_dispatch:
+
+jobs:
+  build-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4 rapidfuzz
+      - run: python scripts/fetch_jay_trails.py
+      - run: python scripts/scrape_jay_status.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add data/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update Jay Peak terrain" && git push)
